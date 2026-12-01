@@ -25,7 +25,7 @@ export interface Env {
   R2_SECRET_ACCESS_KEY: string;
 }
 
-export const TIER_QUOTA: Record<Tier, number> = {
+const TIER_QUOTA: Record<Tier, number> = {
   free: 5,
   pro: 25,
   research: 100,
@@ -56,11 +56,11 @@ export async function authenticate(request: Request, env: Env): Promise<Entitlem
   return JSON.parse(record) as Entitlement;
 }
 
-export function period(date = new Date()): string {
+function period(date = new Date()): string {
   return date.toISOString().slice(0, 7);
 }
 
-export async function usage(env: Env, userId: string): Promise<number> {
+async function usage(env: Env, userId: string): Promise<number> {
   return Number((await env.QUOTAS.get(`usage:${userId}:${period()}`)) || "0");
 }
 
