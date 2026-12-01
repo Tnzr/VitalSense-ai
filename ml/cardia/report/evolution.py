@@ -18,7 +18,6 @@ import sys
 from typing import List
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 from torch.optim.lr_scheduler import CosineAnnealingLR
@@ -36,7 +35,6 @@ from cardia.models.cnn import build_cnn
 from cardia.models.temporal import build_temporal
 from cardia.models.transformer import build_transformer
 from cardia.train import evaluate as ev
-from cardia.wandb_utils import viz
 
 DEFAULT_MILESTONES = [1, 5, 20, 60]
 
