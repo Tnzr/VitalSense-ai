@@ -15,7 +15,6 @@ provider "cloudflare" {
 
 locals {
   name = var.project
-  tags = ["asculto", "stage1", var.environment]
 }
 
 # ---------------------------------------------------------------- object storage
