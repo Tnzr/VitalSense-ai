@@ -3,7 +3,7 @@
 # Public repo: keep hardware specifics, part numbers and financial
 # allocations out of this file (they live in the NDA data room).
 topic: Asculto — AI auscultation platform
-as_of: "2026-12-07"
+as_of: "2026-12-12"
 clickup_base: https://app.clickup.com/t/
 labels: [Measured, Estimated, Projected, Modeled]
 
@@ -35,11 +35,12 @@ nodes:
     title: Five condition heads (source, heart/lung binary, heart/lung types)
     status: complete
     scaffold_pct: 100
-    exit_status: blocked
+    exit_status: pending
     gate: g-heads-loaded
-    methodology: "5-seed ensembles per head. Exit stays blocked until leakage-free metrics replace row-level splits."
+    methodology: "5-seed ensembles per head. Duplicate-aware metrics replaced row-level splits (PR #20); exit passes once the served heads are the duplicate-aware champions."
     evidence:
-      - {label: Measured, text: "Balanced accuracy on row-level splits: source 0.91, lung binary 0.95, heart binary 0.55, lung types 0.45, heart types 0.37 (leakage-prone)"}
+      - {label: Measured, text: "Duplicate-aware balanced accuracy of the served deep heads: source 0.89, lung binary 0.86, heart binary 0.54, lung types 0.40, heart types 0.37", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
+      - {label: Measured, text: "Superseded, leakage-prone row-level results: source 0.91, lung binary 0.95, heart binary 0.55, lung types 0.45, heart types 0.37"}
   - id: ws-edu
     kind: submodule
     parent: p0-poc
@@ -109,12 +110,15 @@ nodes:
     kind: workstream
     parent: p1-launch
     title: Duplicate-aware retraining and leakage-free metrics
-    status: planned
-    scaffold_pct: 20
-    exit_status: pending
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
     gate: g-dataset
     clickup: 1k5dbx4db17
     methodology: "Cluster repeated recordings, split by cluster, retrain all heads, republish balanced accuracy."
+    evidence:
+      - {label: Measured, text: "Repeated recordings share one split group (195 heart entries -> 107 recordings, 195 lung -> 94); a test proves no duplicate crosses a split", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
+      - {label: Measured, text: "Grouped 5-fold balanced accuracy, best classical head: source 0.91, lung binary 0.92, lung types 0.92, heart types 0.64, heart binary 0.56 (near chance; 12 distinct normal recordings)", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
   - id: dec-hosting
     kind: decision
     parent: p1-launch

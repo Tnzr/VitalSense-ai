@@ -1,6 +1,6 @@
 # Asculto roadmap
 
-Generated from `roadmap/asculto.yaml` (as of 2026-12-07) by `scripts/render_roadmap.py`; do not edit by hand. The live page with readiness gates, activity and Sentinel findings is `/roadmap`.
+Generated from `roadmap/asculto.yaml` (as of 2026-12-12) by `scripts/render_roadmap.py`; do not edit by hand. The live page with readiness gates, activity and Sentinel findings is `/roadmap`.
 
 **Built** = scaffold % (repository/document evidence exists). **Exit** = validated in real use. Educational and research use only; the FDA 510(k) track is planned, not completed.
 
@@ -17,8 +17,8 @@ flowchart LR
     art_dataroom[/"Investor data room v3 + financial-advisor pack (Notion)<br/>100% · complete"/]
   end
   subgraph p1_launch_lane["Stage 1 · Educational & research launch"]
-    p1_launch[["Stage 1 · Educational & research launch<br/>31% · in_progress"]]
-    ws_retrain["Duplicate-aware retraining and leakage-free metrics<br/>20% · planned"]
+    p1_launch[["Stage 1 · Educational & research launch<br/>38% · in_progress"]]
+    ws_retrain["Duplicate-aware retraining and leakage-free metrics<br/>100% · complete"]
     dec_hosting{"Decision: public hosting, models in container, accounts database<br/>open"}
     ws_public["Public web launch<br/>70% · planned"]
     ws_mobile["iOS/Android app beta<br/>10% · planned"]
@@ -86,7 +86,7 @@ flowchart LR
   ws_discovery -.-> ws_public
   art_dataroom ==> ws_grants
   classDef complete fill:#1f4d33,stroke:#55a868
-  class p0_poc,ws_repro,ws_models,ws_edu,ws_separation,ws_accounts,ws_packaging,art_dataroom complete
+  class p0_poc,ws_repro,ws_models,ws_edu,ws_separation,ws_accounts,ws_packaging,art_dataroom,ws_retrain complete
   classDef in_progress fill:#163a52,stroke:#4c72b0
   class p1_launch,ws_legal,ws_grants,ws_roadmap in_progress
   classDef open fill:#4a3a12,stroke:#e0a030
@@ -100,7 +100,7 @@ flowchart LR
 | Item | Kind | Status | Built | Exit | Depends on |
 |---|---|---|---|---|---|
 | Reproducible clone, tests and CI | submodule | complete | 100% | passed | — |
-| Five condition heads (source, heart/lung binary, heart/lung types) | submodule | complete | 100% | blocked | — |
+| Five condition heads (source, heart/lung binary, heart/lung types) | submodule | complete | 100% | pending | — |
 | Educational surfaces (report, log-mel explorer, sound matrix, course, game, phone mic) | submodule | complete | 100% | pending | — |
 | Heart/lung source separation | submodule | complete | 100% | pending | — |
 | Accounts, saved exams, same-day and over-time consistency | submodule | complete | 100% | pending | — |
@@ -109,11 +109,11 @@ flowchart LR
 
 ## Stage 1 · Educational & research launch
 
-2026-12-01 → 2027-05-31 · in_progress · built 31% · exit pending · $150k–170k (pre-seed) (Estimated) · [ClickUp](https://app.clickup.com/t/1k5dbx4db12)
+2026-12-01 → 2027-05-31 · in_progress · built 38% · exit pending · $150k–170k (pre-seed) (Estimated) · [ClickUp](https://app.clickup.com/t/1k5dbx4db12)
 
 | Item | Kind | Status | Built | Exit | Depends on |
 |---|---|---|---|---|---|
-| [Duplicate-aware retraining and leakage-free metrics](https://app.clickup.com/t/1k5dbx4db17) | workstream | planned | 20% | pending | ws-models, ws-irb |
+| [Duplicate-aware retraining and leakage-free metrics](https://app.clickup.com/t/1k5dbx4db17) | workstream | complete | 100% | passed | ws-models, ws-irb |
 | [Decision: public hosting, models in container, accounts database](https://app.clickup.com/t/1k5dbx4db19) | decision | open |  |  | — |
 | [Public web launch](https://app.clickup.com/t/1k5dbx4db18) | workstream | planned | 70% | pending | ws-packaging, dec-hosting, ws-accounts, ws-discovery |
 | [iOS/Android app beta](https://app.clickup.com/t/1k5dbx4db1a) | workstream | planned | 10% | pending | ws-public |
