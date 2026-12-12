@@ -60,3 +60,11 @@ def test_fedavg_gradient_equals_pooled_gradient_under_skew():
     n = np.array([len(s.y) for s in sites], dtype=float)
     avg = sum(_grad(W, s.X, s.y, cw, 0.0) * k for s, k in zip(sites, n)) / n.sum()
     assert np.allclose(avg, pooled)
+
+
+def test_constant_feature_keeps_unit_scale():
+    from cardia.federated.sim import federated_standardise
+
+    X = np.column_stack([np.full(20, 0.1 + 0.2), np.arange(20.0)])
+    mean, std = federated_standardise([Site(X, np.zeros(20, int))])
+    assert std[0] == 1.0 and std[1] > 1.0

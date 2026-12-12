@@ -112,7 +112,10 @@ def federated_standardise(sites: List[Site]):
     s1 = sum(s.X.sum(axis=0) for s in sites)
     s2 = sum((s.X.astype(np.float64) ** 2).sum(axis=0) for s in sites)
     mean = s1 / n
-    std = np.sqrt(np.maximum(s2 / n - mean ** 2, 0.0)) + 1e-8
+    var = s2 / n - mean ** 2
+    # (Near-)constant columns keep scale 1, as in StandardScaler; sum-of-squares
+    # rounding would otherwise leave a tiny std that blows up held-out values.
+    std = np.where(var > 1e-10 * (mean ** 2 + 1.0), np.sqrt(np.maximum(var, 0.0)), 1.0)
     return mean, std
 
 
