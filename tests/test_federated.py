@@ -68,3 +68,11 @@ def test_constant_feature_keeps_unit_scale():
     X = np.column_stack([np.full(20, 0.1 + 0.2), np.arange(20.0)])
     mean, std = federated_standardise([Site(X, np.zeros(20, int))])
     assert std[0] == 1.0 and std[1] > 1.0
+
+
+def test_small_scale_feature_is_standardised():
+    from cardia.federated.sim import federated_standardise
+
+    x = 0.01 + 1e-5 * np.random.default_rng(0).normal(size=200)
+    mean, std = federated_standardise([Site(x[:, None], np.zeros(200, int))])
+    assert np.isclose(std[0], x.std(), rtol=1e-3)

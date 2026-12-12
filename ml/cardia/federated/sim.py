@@ -115,7 +115,7 @@ def federated_standardise(sites: List[Site]):
     var = s2 / n - mean ** 2
     # (Near-)constant columns keep scale 1, as in StandardScaler; sum-of-squares
     # rounding would otherwise leave a tiny std that blows up held-out values.
-    std = np.where(var > 1e-10 * (mean ** 2 + 1.0), np.sqrt(np.maximum(var, 0.0)), 1.0)
+    std = np.where(var > 1e-12 * mean ** 2, np.sqrt(np.maximum(var, 0.0)), 1.0)
     return mean, std
 
 
