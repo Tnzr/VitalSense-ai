@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Roadmap — Asculto{% endblock %}
+{% block content %}
+{% set s = graph.summary %}
+<section class="report-head">
+  <h1>Roadmap</h1>
+  <span class="muted">{{ graph.topic }} · as of {{ graph.as_of }}</span>
+  <span class="report-actions no-print">
+    <a class="btn small" href="/api/roadmap" download="asculto_roadmap.json">Download JSON</a>
+    <button class="btn small" onclick="window.print()">Print</button>
+  </span>
+</section>
+
+<section class="card">
+  <div class="exam-metrics">
+    <div class="metric"><div class="metric-label">Work items complete</div><div class="metric-value">{{ s.complete }}/{{ s.work_items }}</div></div>
+    <div class="metric"><div class="metric-label">Proven in real use</div><div class="metric-value">{{ s.exit_passed }}</div>
+      <div class="hint">exit status passed</div></div>
+    <div class="metric"><div class="metric-label">Open decisions</div><div class="metric-value">{{ s.open_decisions }}</div></div>
+    <div class="metric"><div class="metric-label">Readiness gates</div><div class="metric-value">{{ s.gates_passing }}/{{ s.gates_total }}</div></div>
+  </div>
+  <p class="hint"><b>Built</b> (scaffold %) means the repository or document evidence exists. <b>Exit</b> means it has been
+    validated in real use (pilot, study, certification). The two are tracked separately on purpose.
+    Evidence is labelled Measured, Estimated, Projected or Modeled.</p>
+</section>
+
+<section class="card">
+  <h2>Stages</h2>
+  <div class="rm-legend">
+    <span class="rm-chip complete">complete</span><span class="rm-chip in_progress">in progress</span>
+    <span class="rm-chip planned">planned</span><span class="rm-chip open">open decision</span>
+    <span class="muted">Click any card for methodology, evidence and dependencies. Lines show dependencies of the selected card.</span>
+  </div>
+  <div id="rm-board" class="rm-board">
+    <svg id="rm-edges" class="rm-edges" aria-hidden="true"></svg>
+    {% for pid in graph.phase_order %}
+      {% set p = (graph.nodes | selectattr('id', 'equalto', pid) | first) %}
+      <div class="rm-lane {{ p.status }}">
+        <button class="rm-node rm-phase {{ p.status }}" data-id="{{ p.id }}">
+          <div class="rm-title">{{ p.title }}</div>
+          <div class="rm-meta">{{ p.start }} → {{ p.end }}</div>
+          {% if p.cost %}<div class="rm-meta">{{ p.cost.text }} <span class="rm-label">{{ p.cost.label }}</span></div>{% endif %}
+          <div class="rm-bar"><span style="width: {{ p.scaffold_pct or 0 }}%"></span></div>
+          <div class="rm-meta">built {{ p.scaffold_pct or 0 }}%{% if p.scaffold_rollup %} (avg){% endif %} · exit {{ p.exit_status or 'pending' }}</div>
+        </button>
+        {% for cid in p.children %}
+          {% set c = (graph.nodes | selectattr('id', 'equalto', cid) | first) %}
+          <button class="rm-node rm-{{ c.kind }} {{ c.status }}" data-id="{{ c.id }}">
+            <div class="rm-kind">{{ c.kind }}{% if c.owner %} · {{ c.owner }}{% endif %}</div>
+            <div class="rm-title">{{ c.title }}</div>
+            {% if c.scaffold_pct is number %}
+            <div class="rm-bar"><span style="width: {{ c.scaffold_pct }}%"></span></div>
+            <div class="rm-meta">built {{ c.scaffold_pct }}% · exit {{ c.exit_status or 'pending' }}</div>
+            {% else %}<div class="rm-meta">{{ c.status }}</div>{% endif %}
+          </button>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" id="rm-detail" hidden>
+  <h2 id="rm-d-title"></h2>
+  <div id="rm-d-body"></div>
+</section>
+
+<div class="grid">
+  <section class="card">
+    <h2>Readiness gates <span class="muted">(live)</span></h2>
+    <ul class="rm-gates">
+      {% for g in graph.readiness %}
+      <li class="{{ 'ok' if g.pass else 'fail' }}"><b>{{ '✓' if g.pass else '✗' }} {{ g.title }}</b> <span class="muted">{{ g.detail }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    {% set sc = graph.sentinel.counts %}
+    <h2>Sentinel check <span class="muted">(read-only)</span></h2>
+    <div class="rm-legend">
+      <span class="rm-chip sev-critical">{{ sc.critical }} critical</span>
+      <span class="rm-chip sev-warning">{{ sc.warning }} warning</span>
+      <span class="rm-chip sev-info">{{ sc.info }} info</span>
+    </div>
+    <ul class="rm-findings">
+      {% for f in graph.sentinel.findings %}
+      <li class="sev-{{ f.severity }}"><b>{{ f.severity }}</b>{% if f.node %} · <a href="#" data-goto="{{ f.node }}">{{ f.node }}</a>{% endif %}
+        — {{ f.message }} <span class="muted">{{ f.action }}</span></li>
+      {% else %}<li class="muted">No findings.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Activity</h2>
+  {% if not user %}
+    <p class="hint"><a href="/login?next=/roadmap">Sign in</a> to see the activity log.</p>
+  {% else %}
+    {% if can_edit %}
+    <form id="rm-form" class="rm-form">
+      <select name="type">{% for t in activity_types %}<option>{{ t }}</option>{% endfor %}</select>
+      <select name="node"><option value="">(whole roadmap)</option>
+        {% for n in graph.nodes %}<option value="{{ n.id }}">{{ n.id }}</option>{% endfor %}</select>
+      <input name="text" maxlength="1000" placeholder="What happened? e.g. 'Rev B netlist re-checked'" required>
+      <input name="link" placeholder="Evidence link (optional)">
+      <button class="btn small primary" type="submit">Log</button>
+    </form>
+    <p id="rm-form-msg" class="hint" role="status"></p>
+    {% else %}
+    <p class="hint">Read-only: your account is not a roadmap editor. To allow posting, the operator adds your
+      editor key <code>{{ editor_key }}</code> to <code>ASCULTO_ROADMAP_EDITORS</code>.</p>
+    {% endif %}
+    <div class="rm-filter">
+      <input id="rm-q" placeholder="Filter by text, node, type or actor">
+    </div>
+    <div id="rm-strip" class="rm-strip"></div>
+    <ul id="rm-activity" class="rm-activity"></ul>
+  {% endif %}
+</section>
+<script id="rm-data" type="application/json">{{ graph | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/roadmap.js"></script>{% endblock %}

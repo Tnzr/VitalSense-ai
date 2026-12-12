@@ -1,0 +1,335 @@
+# Canonical Asculto roadmap. The /roadmap page, docs/ROADMAP.md and the
+# ClickUp stage tasks are projections of this file; edit here first.
+# Public repo: keep hardware specifics, part numbers and financial
+# allocations out of this file (they live in the NDA data room).
+topic: Asculto — AI auscultation platform
+as_of: "2026-12-12"
+clickup_base: https://app.clickup.com/t/
+labels: [Measured, Estimated, Projected, Modeled]
+
+nodes:
+  # ---------------- Stage 0 ----------------
+  - id: p0-poc
+    kind: phase
+    title: "Stage 0 · Software proof of concept"
+    window: {start: "2026-10-15", end: "2026-12-01"}
+    status: complete
+    exit_status: passed
+    clickup: 1k5dbx4db0x
+    methodology: "Prove the full software loop on the HLS-CMDS manikin dataset before any hardware spend."
+    evidence:
+      - {label: Measured, text: "8 feature PRs merged with green CI", url: "https://github.com/Tnzr/VitalSense-ai/pulls?q=is%3Apr+is%3Amerged"}
+  - id: ws-repro
+    kind: submodule
+    parent: p0-poc
+    title: Reproducible clone, tests and CI
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
+    evidence:
+      - {label: Measured, text: "PR #1 fresh-clone setup + tests", url: "https://github.com/Tnzr/VitalSense-ai/pull/1"}
+      - {label: Measured, text: "PR #2 / #3 follow-ups", url: "https://github.com/Tnzr/VitalSense-ai/pull/2"}
+  - id: ws-models
+    kind: submodule
+    parent: p0-poc
+    title: Five condition heads (source, heart/lung binary, heart/lung types)
+    status: complete
+    scaffold_pct: 100
+    exit_status: pending
+    gate: g-heads-loaded
+    methodology: "5-seed ensembles per head. Duplicate-aware metrics replaced row-level splits (PR #20); exit passes once the served heads are the duplicate-aware champions."
+    evidence:
+      - {label: Measured, text: "Duplicate-aware balanced accuracy of the served deep heads: source 0.89, lung binary 0.86, heart binary 0.54, lung types 0.40, heart types 0.37", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
+      - {label: Measured, text: "Superseded, leakage-prone row-level results: source 0.91, lung binary 0.95, heart binary 0.55, lung types 0.45, heart types 0.37"}
+  - id: ws-edu
+    kind: submodule
+    parent: p0-poc
+    title: Educational surfaces (report, log-mel explorer, sound matrix, course, game, phone mic)
+    status: complete
+    scaffold_pct: 100
+    exit_status: pending
+    methodology: "Exit passes when a school pilot confirms classroom use."
+    evidence:
+      - {label: Measured, text: "PR #4 demo v2", url: "https://github.com/Tnzr/VitalSense-ai/pull/4"}
+      - {label: Measured, text: "PR #5 log-mel under each clip", url: "https://github.com/Tnzr/VitalSense-ai/pull/5"}
+  - id: ws-separation
+    kind: submodule
+    parent: p0-poc
+    title: Heart/lung source separation
+    status: complete
+    scaffold_pct: 100
+    exit_status: pending
+    evidence:
+      - {label: Measured, text: "PR #6 exact-mix scoring + trained mask model", url: "https://github.com/Tnzr/VitalSense-ai/pull/6"}
+      - {label: Measured, text: "Exact 36-mix test SI-SDRi: heart +0.61 dB, lung +2.65 dB"}
+  - id: ws-accounts
+    kind: submodule
+    parent: p0-poc
+    title: Accounts, saved exams, same-day and over-time consistency
+    status: complete
+    scaffold_pct: 100
+    exit_status: pending
+    gate: g-db
+    methodology: "Consistency score measures repeatability of model output, not health or recovery."
+    evidence:
+      - {label: Measured, text: "PR #8 accounts + longitudinal reports", url: "https://github.com/Tnzr/VitalSense-ai/pull/8"}
+  - id: ws-packaging
+    kind: submodule
+    parent: p0-poc
+    title: Docker images, license, Asculto rebrand
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
+    gate: g-license
+    evidence:
+      - {label: Measured, text: "PR #7 Docker", url: "https://github.com/Tnzr/VitalSense-ai/pull/7"}
+      - {label: Measured, text: "PR #9 MIT license", url: "https://github.com/Tnzr/VitalSense-ai/pull/9"}
+      - {label: Measured, text: "PR #16 / #17 rebrand", url: "https://github.com/Tnzr/VitalSense-ai/pull/16"}
+  - id: art-dataroom
+    kind: artifact
+    parent: p0-poc
+    title: Investor data room v3 + financial-advisor pack (Notion)
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
+    clickup: 1k5dbx4db0y
+    evidence:
+      - {label: Measured, text: "Notion data room v3 (NDA documents marked)", url: "https://app.notion.com/p/421b47078eb98146926cf7a02b1ae290"}
+
+  # ---------------- Stage 1 ----------------
+  - id: p1-launch
+    kind: phase
+    title: "Stage 1 · Educational & research launch"
+    window: {start: "2026-12-01", end: "2027-05-31"}
+    status: in_progress
+    exit_status: pending
+    clickup: 1k5dbx4db12
+    cost: {label: Estimated, text: "$150k–170k (pre-seed)"}
+    methodology: "Web + iOS/Android for schools and research labs with honest, leakage-free metrics. Educational and research use only."
+  - id: ws-retrain
+    kind: workstream
+    parent: p1-launch
+    title: Duplicate-aware retraining and leakage-free metrics
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
+    gate: g-dataset
+    clickup: 1k5dbx4db17
+    methodology: "Cluster repeated recordings, split by cluster, retrain all heads, republish balanced accuracy."
+    evidence:
+      - {label: Measured, text: "Repeated recordings share one split group (195 heart entries -> 107 recordings, 195 lung -> 94); a test proves no duplicate crosses a split", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
+      - {label: Measured, text: "Grouped 5-fold balanced accuracy, best classical head: source 0.91, lung binary 0.92, lung types 0.92, heart types 0.64, heart binary 0.56 (near chance; 12 distinct normal recordings)", url: "https://github.com/Tnzr/Asculto-ai/pull/20"}
+  - id: dec-hosting
+    kind: decision
+    parent: p1-launch
+    title: "Decision: public hosting, models in container, accounts database"
+    status: open
+    clickup: 1k5dbx4db19
+    owner: Bryan
+  - id: ws-public
+    kind: workstream
+    parent: p1-launch
+    title: Public web launch
+    status: planned
+    scaffold_pct: 70
+    exit_status: pending
+    gate: g-heads-loaded
+    clickup: 1k5dbx4db18
+    methodology: "Containers already build (PR #7); needs a host, budget alert and smoke checks."
+  - id: ws-mobile
+    kind: workstream
+    parent: p1-launch
+    title: iOS/Android app beta
+    status: planned
+    scaffold_pct: 10
+    exit_status: pending
+    clickup: 1k5dbx4db1a
+    methodology: "Same backend; phone mic now, stethoscope over Bluetooth later. Phone-mic capture exists in the web app."
+  - id: ws-legal
+    kind: workstream
+    parent: p1-launch
+    title: Privacy policy, terms, cookie policy, DPA — counsel review
+    status: in_progress
+    scaffold_pct: 60
+    exit_status: pending
+    gate: g-legal
+    clickup: 1k5dbx4db1f
+    methodology: "Attorney-reviewed versions published in the app before any school or research data collection."
+    owner: Bryan
+  - id: dec-entity
+    kind: decision
+    parent: p1-launch
+    title: "Decision: founder IP assignment, cap table, entity form"
+    status: open
+    clickup: 1k5dbx4db1g
+    owner: Bryan
+  - id: dec-brand
+    kind: decision
+    parent: p1-launch
+    title: "Decision: trademark clearance and device sub-brand"
+    status: open
+    clickup: 1k5dbx4db16
+    owner: Bryan
+  - id: dec-repo
+    kind: decision
+    parent: p1-launch
+    title: "Decision: repository visibility vs IP protection"
+    status: open
+    clickup: 1k5dbx4db13
+    owner: Bryan
+  - id: ws-revb
+    kind: workstream
+    parent: p1-launch
+    title: Hardware Rev B (design-review fixes)
+    status: planned
+    scaffold_pct: 30
+    exit_status: pending
+    clickup: 1k5dbx4db1d
+    owner: Bryan
+    methodology: "Fixes tracked in the NDA hardware review; re-check the netlist before ordering boards."
+  - id: ws-fedsim
+    kind: workstream
+    parent: p1-launch
+    title: Federated learning simulation
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
+    clickup: 1k5dbx4db15
+    methodology: "Simulate 3–5 non-IID sites on cluster-aware splits; compare with central training. Research tiers only."
+    evidence:
+      - {label: Measured, text: "4 simulated sites, Dirichlet label skew down to alpha=0.3: FedAvg within ~0.02 balanced accuracy of central training on every task; a site training alone loses 0.17–0.50 (simulation on one public dataset)", url: "https://github.com/Tnzr/Asculto-ai/pull/21"}
+  - id: ws-fdaprep
+    kind: workstream
+    parent: p1-launch
+    title: FDA groundwork (design controls, Pre-Sub outline)
+    status: planned
+    scaffold_pct: 0
+    exit_status: pending
+    clickup: 1k5dbx4db1e
+    methodology: "Open the design history file: user needs, requirements, hazard list, and a draft Q-Sub question list."
+  - id: ws-waitlist
+    kind: workstream
+    parent: p1-launch
+    title: Crowdfunding waitlist (Kickstarter / Indiegogo)
+    status: planned
+    scaffold_pct: 0
+    exit_status: pending
+    clickup: 1k5dbx4db1c
+    methodology: "Waitlist page with email capture and a sign-up count; the campaign itself waits for Rev B and FCC."
+  - id: ws-grants
+    kind: workstream
+    parent: p1-launch
+    title: Federal registrations and grants (SAM.gov/UEI, NSF, NIH SBIR)
+    status: in_progress
+    scaffold_pct: 40
+    exit_status: pending
+    clickup: 1k5dbx4bbgr
+    methodology: "SAM.gov/UEI active, then NSF Project Pitch, FL FAST coaching, and NIH SBIR Phase I by its April 2027 lane."
+    owner: Bryan
+  - id: ws-discovery
+    kind: workstream
+    parent: p1-launch
+    title: Customer discovery (8–12 interviews, 2–4 school LOIs)
+    status: planned
+    scaffold_pct: 20
+    exit_status: pending
+    clickup: 1k5dbx4bbgu
+    methodology: "8–12 educator/researcher interviews logged, 2–4 signed letters of intent from schools or labs."
+    owner: Bryan
+  - id: ws-roadmap
+    kind: workstream
+    parent: p1-launch
+    title: Smart roadmap page
+    status: in_progress
+    scaffold_pct: 90
+    exit_status: pending
+    gate: g-roadmap
+    clickup: 1k5dbx4db1b
+    methodology: "Canonical YAML with typed nodes and edges, live gates, append-only activity, Sentinel check, tests."
+
+  # ---------------- Stage 2 ----------------
+  - id: p2-alpha
+    kind: phase
+    title: "Stage 2 · Hardware alpha + real-world data"
+    window: {start: "2027-06-01", end: "2028-05-31"}
+    status: planned
+    exit_status: pending
+    clickup: 1k5dbx4db1h
+    cost: {label: Estimated, text: "$230k–250k (pre-seed + SBIR Phase I)"}
+  - {id: ws-hwalpha, kind: workstream, parent: p2-alpha, title: "Hardware alpha build and bench validation", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1r}
+  - {id: ws-irb, kind: workstream, parent: p2-alpha, title: "IRB-approved real-world recording study", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1k}
+  - {id: gate-fcc, kind: gate, parent: p2-alpha, title: "FCC authorization via pre-certified radio module", status: planned, clickup: 1k5dbx4db1j}
+  - {id: ws-fedpilot, kind: workstream, parent: p2-alpha, title: "Federated learning pilot (2–3 sites)", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1m}
+  - {id: ws-campaign, kind: workstream, parent: p2-alpha, title: "Kickstarter / Indiegogo Lite campaign + fulfilment", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1p, methodology: "Reward pre-orders, not equity; launch only after Rev B and FCC."}
+  - {id: ws-cohort, kind: workstream, parent: p2-alpha, title: "Opt-in crowd-health research cohort", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1q}
+
+  # ---------------- Stage 3–5 ----------------
+  - id: p3-fdaready
+    kind: phase
+    title: "Stage 3 · FDA-ready design"
+    window: {start: "2028-06-01", end: "2029-05-31"}
+    status: planned
+    exit_status: pending
+    clickup: 1k5dbx4db1t
+    cost: {label: Estimated, text: "$0.6M–1.0M (seed + SBIR Phase II)"}
+  - {id: ws-qms, kind: workstream, parent: p3-fdaready, title: "Quality system, risk file, software lifecycle, cybersecurity", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1w}
+  - {id: ws-safety, kind: workstream, parent: p3-fdaready, title: "Electrical safety / EMC testing", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1v}
+  - {id: gate-presub, kind: gate, parent: p3-fdaready, title: "FDA Pre-Submission meeting", status: planned, clickup: 1k5dbx4db1u}
+  - id: p4-510k
+    kind: phase
+    title: "Stage 4 · Clinical validation + 510(k)"
+    window: {start: "2028-12-01", end: "2030-05-31"}
+    status: planned
+    exit_status: pending
+    clickup: 1k5dbx4db1y
+    cost: {label: Estimated, text: "$0.9M–2.2M (seed / Series A)"}
+  - {id: ws-clinical, kind: workstream, parent: p4-510k, title: "Clinical validation study", status: planned, scaffold_pct: 0, exit_status: pending, clickup: 1k5dbx4db1z}
+  - {id: gate-510k, kind: gate, parent: p4-510k, title: "510(k) submission and clearance", status: planned, clickup: 1k5dbx4db20}
+  - id: p5-launch
+    kind: phase
+    title: "Stage 5 · Clinical launch + manufacturing"
+    window: {start: "2029-12-01", end: "2031-11-30"}
+    status: planned
+    exit_status: pending
+    clickup: 1k5dbx4db21
+    cost: {label: Estimated, text: "$1.5M–3.0M (Series A + revenue)"}
+
+# Live readiness gates evaluated by webapp/app/roadmap.py
+gates:
+  - {id: g-heads-loaded, title: "All 5 condition heads load", check: heads_loaded}
+  - {id: g-dataset, title: "HLS-CMDS dataset present", check: dataset_present}
+  - {id: g-db, title: "Accounts / activity database writable", check: db_writable}
+  - {id: g-legal, title: "Privacy, terms, cookie and DPA drafts present", check: legal_docs_present}
+  - {id: g-license, title: "LICENSE file present", check: license_present}
+  - {id: g-roadmap, title: "Roadmap schema valid", check: roadmap_valid}
+
+# Arrows point from prerequisite (source) to dependent (target).
+edges:
+  - {source: p0-poc, target: p1-launch, type: depends_on}
+  - {source: p1-launch, target: p2-alpha, type: depends_on}
+  - {source: p2-alpha, target: p3-fdaready, type: depends_on}
+  - {source: p3-fdaready, target: p4-510k, type: depends_on}
+  - {source: p4-510k, target: p5-launch, type: depends_on}
+  - {source: ws-models, target: ws-retrain, type: informs, label: "leakage audit"}
+  - {source: ws-packaging, target: ws-public, type: produces, label: "container images"}
+  - {source: dec-hosting, target: ws-public, type: blocks}
+  - {source: ws-public, target: ws-mobile, type: depends_on, label: "public API"}
+  - {source: ws-retrain, target: ws-fedsim, type: depends_on}
+  - {source: ws-accounts, target: ws-public, type: produces}
+  - {source: ws-revb, target: ws-hwalpha, type: depends_on}
+  - {source: ws-hwalpha, target: gate-fcc, type: depends_on}
+  - {source: gate-fcc, target: ws-campaign, type: blocks, label: "no radio pre-orders before FCC"}
+  - {source: ws-waitlist, target: ws-campaign, type: produces, label: "warm audience"}
+  - {source: ws-legal, target: ws-irb, type: depends_on}
+  - {source: ws-irb, target: ws-cohort, type: depends_on}
+  - {source: ws-fedsim, target: ws-fedpilot, type: depends_on}
+  - {source: ws-irb, target: ws-retrain, type: informs, label: "real recordings"}
+  - {source: ws-fdaprep, target: gate-presub, type: depends_on}
+  - {source: ws-qms, target: gate-presub, type: depends_on}
+  - {source: gate-presub, target: ws-clinical, type: depends_on}
+  - {source: ws-clinical, target: gate-510k, type: validates}
+  - {source: dec-entity, target: ws-grants, type: informs}
+  - {source: dec-repo, target: ws-revb, type: informs, label: "file before disclosure"}
+  - {source: dec-brand, target: ws-waitlist, type: blocks, label: "campaign name"}
+  - {source: ws-discovery, target: ws-public, type: informs}
+  - {source: art-dataroom, target: ws-grants, type: produces}

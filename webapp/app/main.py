@@ -29,6 +29,7 @@ from . import course, game, matrix  # noqa: E402
 from . import inference, report  # noqa: E402
 from . import llm as llm_mod  # noqa: E402
 from . import playback  # noqa: E402
+from . import roadmap  # noqa: E402
 from .config import DISCLAIMER  # noqa: E402
 
 MAX_UPLOAD_BYTES = int(os.environ.get("ASCULTO_MAX_UPLOAD_MB", os.environ.get("CARDIASENSE_MAX_UPLOAD_MB", "25"))) * 1024 * 1024
@@ -610,3 +611,70 @@ async def delete_account(request: Request, password: str = Form("")):
     resp = RedirectResponse("/", status_code=303)
     resp.delete_cookie(accounts.SESSION_COOKIE)
     return resp
+
+
+@app.get("/roadmap", response_class=HTMLResponse)
+def roadmap_page(request: Request):
+    user = current_user(request)
+    graph = _json_safe(roadmap.build())
+    return templates.TemplateResponse(request, "roadmap.html", {
+        "graph": graph, "can_edit": roadmap.can_edit(user), "user": user,
+        "editor_key": roadmap.editor_key(user) if user else "",
+        "activity_types": roadmap.ACTIVITY_TYPES, "disclaimer": DISCLAIMER,
+    })
+
+
+@app.get("/api/roadmap")
+def api_roadmap() -> JSONResponse:
+    return JSONResponse(_json_safe(roadmap.build()))
+
+
+@app.get("/api/roadmap/readiness")
+def api_roadmap_readiness() -> JSONResponse:
+    return JSONResponse(roadmap.build()["readiness"])
+
+
+@app.get("/api/roadmap/sentinel")
+def api_roadmap_sentinel() -> JSONResponse:
+    return JSONResponse(roadmap.build()["sentinel"])
+
+
+@app.get("/api/roadmap/activity")
+def api_roadmap_activity(request: Request, type: str = "", node: str = "", actor: str = "", q: str = "",
+                         limit: int = 100) -> JSONResponse:
+    if current_user(request) is None:
+        raise HTTPException(401, "Sign in required.")
+    return JSONResponse(roadmap.list_activity(limit=limit, type_=type, node=node, actor=actor, q=q))
+
+
+@app.post("/api/roadmap/activity")
+async def api_roadmap_activity_post(request: Request) -> JSONResponse:
+    _check_same_origin(request)
+    user = current_user(request)
+    if user is None:
+        raise HTTPException(401, "Sign in required.")
+    if not roadmap.can_edit(user):
+        raise HTTPException(403, "Your account is not a roadmap editor (ASCULTO_ROADMAP_EDITORS).")
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(400, "Body must be JSON.")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Body must be a JSON object.")
+    known = {n["id"] for n in roadmap.build()["nodes"]}
+    try:
+        entry = roadmap.append_activity(user["email"], str(body.get("type", "")), str(body.get("text", "")),
+                                        str(body.get("node", "")), body.get("details"), known_nodes=known)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return JSONResponse(entry, status_code=201)
+
+
+def _json_safe(obj):
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_json_safe(v) for v in obj]
+    if hasattr(obj, "isoformat"):
+        return obj.isoformat()
+    return obj
