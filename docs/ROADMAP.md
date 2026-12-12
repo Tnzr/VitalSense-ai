@@ -17,7 +17,7 @@ flowchart LR
     art_dataroom[/"Investor data room v3 + financial-advisor pack (Notion)<br/>100% · complete"/]
   end
   subgraph p1_launch_lane["Stage 1 · Educational & research launch"]
-    p1_launch[["Stage 1 · Educational & research launch<br/>38% · in_progress"]]
+    p1_launch[["Stage 1 · Educational & research launch<br/>47% · in_progress"]]
     ws_retrain["Duplicate-aware retraining and leakage-free metrics<br/>100% · complete"]
     dec_hosting{"Decision: public hosting, models in container, accounts database<br/>open"}
     ws_public["Public web launch<br/>70% · planned"]
@@ -27,7 +27,7 @@ flowchart LR
     dec_brand{"Decision: trademark clearance and device sub-brand<br/>open"}
     dec_repo{"Decision: repository visibility vs IP protection<br/>open"}
     ws_revb["Hardware Rev B (design-review fixes)<br/>30% · planned"]
-    ws_fedsim["Federated learning simulation<br/>0% · planned"]
+    ws_fedsim["Federated learning simulation<br/>100% · complete"]
     ws_fdaprep["FDA groundwork (design controls, Pre-Sub outline)<br/>0% · planned"]
     ws_waitlist["Crowdfunding waitlist (Kickstarter / Indiegogo)<br/>0% · planned"]
     ws_grants["Federal registrations and grants (SAM.gov/UEI, NSF, NIH SBIR)<br/>40% · in_progress"]
@@ -86,7 +86,7 @@ flowchart LR
   ws_discovery -.-> ws_public
   art_dataroom ==> ws_grants
   classDef complete fill:#1f4d33,stroke:#55a868
-  class p0_poc,ws_repro,ws_models,ws_edu,ws_separation,ws_accounts,ws_packaging,art_dataroom,ws_retrain complete
+  class p0_poc,ws_repro,ws_models,ws_edu,ws_separation,ws_accounts,ws_packaging,art_dataroom,ws_retrain,ws_fedsim complete
   classDef in_progress fill:#163a52,stroke:#4c72b0
   class p1_launch,ws_legal,ws_grants,ws_roadmap in_progress
   classDef open fill:#4a3a12,stroke:#e0a030
@@ -109,7 +109,7 @@ flowchart LR
 
 ## Stage 1 · Educational & research launch
 
-2026-12-01 → 2027-05-31 · in_progress · built 38% · exit pending · $150k–170k (pre-seed) (Estimated) · [ClickUp](https://app.clickup.com/t/1k5dbx4db12)
+2026-12-01 → 2027-05-31 · in_progress · built 47% · exit pending · $150k–170k (pre-seed) (Estimated) · [ClickUp](https://app.clickup.com/t/1k5dbx4db12)
 
 | Item | Kind | Status | Built | Exit | Depends on |
 |---|---|---|---|---|---|
@@ -122,7 +122,7 @@ flowchart LR
 | [Decision: trademark clearance and device sub-brand](https://app.clickup.com/t/1k5dbx4db16) | decision | open |  |  | — |
 | [Decision: repository visibility vs IP protection](https://app.clickup.com/t/1k5dbx4db13) | decision | open |  |  | — |
 | [Hardware Rev B (design-review fixes)](https://app.clickup.com/t/1k5dbx4db1d) | workstream | planned | 30% | pending | dec-repo |
-| [Federated learning simulation](https://app.clickup.com/t/1k5dbx4db15) | workstream | planned | 0% | pending | ws-retrain |
+| [Federated learning simulation](https://app.clickup.com/t/1k5dbx4db15) | workstream | complete | 100% | passed | ws-retrain |
 | [FDA groundwork (design controls, Pre-Sub outline)](https://app.clickup.com/t/1k5dbx4db1e) | workstream | planned | 0% | pending | — |
 | [Crowdfunding waitlist (Kickstarter / Indiegogo)](https://app.clickup.com/t/1k5dbx4db1c) | workstream | planned | 0% | pending | dec-brand |
 | [Federal registrations and grants (SAM.gov/UEI, NSF, NIH SBIR)](https://app.clickup.com/t/1k5dbx4bbgr) | workstream | in_progress | 40% | pending | dec-entity, art-dataroom |

@@ -191,11 +191,13 @@ nodes:
     kind: workstream
     parent: p1-launch
     title: Federated learning simulation
-    status: planned
-    scaffold_pct: 0
-    exit_status: pending
+    status: complete
+    scaffold_pct: 100
+    exit_status: passed
     clickup: 1k5dbx4db15
     methodology: "Simulate 3–5 non-IID sites on cluster-aware splits; compare with central training. Research tiers only."
+    evidence:
+      - {label: Measured, text: "4 simulated sites, Dirichlet label skew down to alpha=0.3: FedAvg within ~0.02 balanced accuracy of central training on every task; a single site alone loses 0.1–0.5 (simulation on one public dataset)", url: "https://github.com/Tnzr/Asculto-ai/pull/21"}
   - id: ws-fdaprep
     kind: workstream
     parent: p1-launch
