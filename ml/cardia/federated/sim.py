@@ -77,12 +77,16 @@ def _softmax(z: np.ndarray) -> np.ndarray:
 
 
 def _grad(W: np.ndarray, X: np.ndarray, y: np.ndarray, cw: np.ndarray, l2: float) -> np.ndarray:
-    """Class-weighted cross-entropy gradient; W has a bias row appended."""
+    """Class-weighted cross-entropy gradient; W has a bias row appended.
+
+    Normalised by sample count (not by summed weights) so the n_k-weighted
+    FedAvg mean of site gradients equals the pooled gradient.
+    """
     Xb = np.hstack([X, np.ones((len(X), 1))])
     P = _softmax(Xb @ W)
     P[np.arange(len(y)), y] -= 1.0
     w = cw[y][:, None]
-    g = Xb.T @ (P * w) / w.sum()
+    g = Xb.T @ (P * w) / len(y)
     reg = l2 * W
     reg[-1] = 0.0
     return g + reg
@@ -112,12 +116,16 @@ def federated_standardise(sites: List[Site]):
     return mean, std
 
 
+def _class_weights(y: np.ndarray, n_classes: int) -> np.ndarray:
+    counts = np.bincount(y, minlength=n_classes).astype(float)
+    return np.where(counts > 0, counts.sum() / (n_classes * np.maximum(counts, 1)), 0.0)
+
+
 def train_methods(sites: List[Site], n_classes: int, rounds: int = 50, local_steps: int = 5,
-                  lr: float = 0.5, l2: float = 1e-3, mu: float = 0.1) -> Dict[str, object]:
-    """Return weights for central/fedavg/fedprox and a list of per-site local weights."""
+                  lr: float = 0.5, l2: float = 1e-3, mu: float = 0.1) -> Dict[str, np.ndarray]:
+    """Weights for central/fedavg/fedprox on globally standardised sites."""
     d = sites[0].X.shape[1]
-    counts = sum(np.bincount(s.y, minlength=n_classes) for s in sites).astype(float)
-    cw = np.where(counts > 0, counts.sum() / (n_classes * np.maximum(counts, 1)), 0.0)
+    cw = _class_weights(np.concatenate([s.y for s in sites]), n_classes)
     W0 = np.zeros((d + 1, n_classes))
     sizes = np.array([len(s.y) for s in sites], dtype=float)
     pooled = Site(np.vstack([s.X for s in sites]), np.concatenate([s.y for s in sites]))
@@ -128,8 +136,17 @@ def train_methods(sites: List[Site], n_classes: int, rounds: int = 50, local_ste
             local = [_local_train(W, s, cw, local_steps, lr, l2, m, W) for s in sites]
             W = sum(w * n for w, n in zip(local, sizes)) / sizes.sum()
         out[name] = W
-    out["local"] = [_local_train(W0, s, cw, rounds * local_steps, lr, l2) for s in sites]
     return out
+
+
+def train_alone(site: Site, n_classes: int, rounds: int = 50, local_steps: int = 5,
+                lr: float = 0.5, l2: float = 1e-3, **_):
+    """A site training by itself: its own scaling, class weights and step budget."""
+    mean, std = federated_standardise([site])
+    W0 = np.zeros((site.X.shape[1] + 1, n_classes))
+    W = _local_train(W0, Site((site.X - mean) / std, site.y), _class_weights(site.y, n_classes),
+                     rounds * local_steps, lr, l2)
+    return W, mean, std
 
 
 def _score(y, prob, n_classes) -> Dict[str, float]:
@@ -161,7 +178,11 @@ def simulate(feats: pd.DataFrame, manifest: pd.DataFrame, splits, n_classes: int
                "site_classes": [int(len(np.unique(s.y))) for s in site_data]}
         for m in ("central", "fedavg", "fedprox"):
             row[m] = _score(yte, predict_proba(W[m], Xte), n_classes)
-        loc = [_score(yte, predict_proba(w, Xte), n_classes) for w in W["local"]]
+        Xte_raw = te[feat_cols].to_numpy(np.float64)
+        loc = []
+        for s in raw:
+            w, m_s, sd_s = train_alone(s, n_classes, **train_kw)
+            loc.append(_score(yte, predict_proba(w, (Xte_raw - m_s) / sd_s), n_classes))
         row["local"] = {k: float(np.mean([s[k] for s in loc])) for k in loc[0]}
         folds.append(row)
     summary = {
@@ -178,10 +199,12 @@ def _features(cfg, manifest: pd.DataFrame) -> pd.DataFrame:
     from cardia.features.classical import extract_manifest_features
 
     path = os.path.join(cfg.out_dir, "federated", f"features_{cfg.task}_{cfg.class_scheme}.csv")
-    if os.path.isfile(path):
+    if os.path.isfile(path) and os.path.getmtime(path) >= max(os.path.getmtime(f) for f in manifest["file_path"]):
         cached = pd.read_csv(path)
         if set(cached["sample_id"]) == set(manifest["sample_id"]):
-            return cached.set_index("sample_id").loc[manifest["sample_id"]].reset_index()
+            cached = cached.set_index("sample_id").loc[manifest["sample_id"]].reset_index()
+            if (cached["target"].to_numpy() == manifest["target"].astype(int).to_numpy()).all():
+                return cached
     feats = extract_manifest_features(manifest, cfg)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     feats.to_csv(path, index=False)

@@ -45,3 +45,18 @@ def test_simulate_scores_every_fold_and_method():
     assert len(r["folds"]) == 2
     for m in ("central", "fedavg", "fedprox", "local"):
         assert 0.0 <= r["summary"][m]["balanced_accuracy"]["mean"] <= 1.0
+
+
+def test_fedavg_gradient_equals_pooled_gradient_under_skew():
+    from cardia.federated.sim import _class_weights, _grad
+
+    X, y = _blobs(n=90)
+    order = np.argsort(y, kind="stable")
+    sites = [Site(X[order][i::3][: 10 + 10 * i], y[order][i::3][: 10 + 10 * i]) for i in range(3)]
+    pooled_y = np.concatenate([s.y for s in sites])
+    cw = _class_weights(pooled_y, 3)
+    W = np.random.default_rng(0).normal(size=(X.shape[1] + 1, 3))
+    pooled = _grad(W, np.vstack([s.X for s in sites]), pooled_y, cw, 0.0)
+    n = np.array([len(s.y) for s in sites], dtype=float)
+    avg = sum(_grad(W, s.X, s.y, cw, 0.0) * k for s, k in zip(sites, n)) / n.sum()
+    assert np.allclose(avg, pooled)
