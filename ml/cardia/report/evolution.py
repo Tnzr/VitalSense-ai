@@ -30,7 +30,7 @@ if ML not in sys.path:
 from cardia.config import Config
 from cardia.data.dataset import HLSDataset
 from cardia.data.hls_cmds import build_task_manifest, class_names
-from cardia.data.splits import load_splits, make_splits
+from cardia.data.splits import load_splits, make_splits, splits_match
 from cardia.data.transforms import MelSpec, load_wav, peak_normalize, preprocess
 from cardia.models.cnn import build_cnn
 from cardia.models.temporal import build_temporal
@@ -78,9 +78,12 @@ def run_evolution(cfg: Config, milestones: List[int], sample_id: str | None, out
 
     manifest = build_task_manifest(cfg.data_dir, cfg.task, cfg.class_scheme, os.path.join(out_dir, "manifests"))
     split_dir = os.path.join(out_dir, "splits", f"{cfg.task}_{cfg.class_scheme}_s{cfg.seed}")
-    splits = load_splits(split_dir, n_folds=cfg.n_folds) if os.path.isdir(split_dir) else \
-        make_splits(manifest, n_folds=cfg.n_folds, seed=cfg.seed, out_dir=out_dir, split_dir=split_dir)
+    splits = load_splits(split_dir, n_folds=cfg.n_folds) if os.path.isdir(split_dir) else None
+    if not splits or not splits_match(manifest, splits):
+        splits = make_splits(manifest, n_folds=cfg.n_folds, seed=cfg.seed, out_dir=out_dir, split_dir=split_dir)
     sp = splits[cfg.fold]
+    if sample_id is not None and sample_id not in sp.test:
+        raise ValueError(f"sample {sample_id} is not in the test set of fold {cfg.fold}; pick a test clip")
     names = class_names(cfg.task, cfg.class_scheme)
 
     def ds(ids, aug):

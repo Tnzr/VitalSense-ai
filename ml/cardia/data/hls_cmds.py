@@ -5,7 +5,8 @@ and WAVs under ``HS/``, ``LS/`` and ``Mix/`` (optionally nested one level,
 e.g. ``HS/HS/``). Each task manifest has one row per recording with a
 ``group`` column that ties the three files of a mixed recording together
 (``H0001``/``L0001``/``M0001`` share group ``"1"``) so CV splits never leak a
-mixed recording's sources across folds.
+mixed recording's sources across folds. Repeated recordings (the same audio
+re-used under another id) are merged into one group too; see ``dedup``.
 
 Tasks / schemes:
   sound  binary  -> heart (HS + Mix heart sources) / lung (LS + Mix lung sources) / mixed
@@ -118,12 +119,27 @@ def _mixed_rows(data_dir: str) -> List[dict]:
             for r in _read_csv(data_dir, "Mix.csv").to_dict("records")]
 
 
+_PAIRS: Dict[str, list] = {}
+
+
+def duplicate_pairs(data_dir: str, cache_dir: Optional[str] = None) -> list:
+    """Duplicate-recording pairs over every WAV in ``data_dir`` (cached in-process and on disk)."""
+    from cardia.data import dedup
+
+    key = os.path.abspath(data_dir)
+    if key not in _PAIRS:
+        cache = os.path.join(cache_dir, "duplicates.json") if cache_dir else None
+        _PAIRS[key] = dedup.cached_duplicate_pairs(_wav_index(key), cache)
+    return _PAIRS[key]
+
+
 def build_task_manifest(data_dir: str, task: str, scheme: str = "binary",
-                        out_dir: Optional[str] = None) -> pd.DataFrame:
+                        out_dir: Optional[str] = None, dedup: bool = True) -> pd.DataFrame:
     """Build (and optionally persist to ``out_dir``) the manifest for a task/scheme.
 
     Columns: sample_id, file_path, group, source, [heart_type|lung_type], gender,
-    location, [is_clean], target, task_label.
+    location, [is_clean], target, task_label. With ``dedup`` (default) repeated
+    recordings share a ``group`` so no split can put the same audio on both sides.
     """
     if task not in SCHEMES_BY_TASK or scheme not in SCHEMES_BY_TASK[task]:
         raise ValueError(f"unsupported task/scheme: {task}/{scheme}")
@@ -157,6 +173,11 @@ def build_task_manifest(data_dir: str, task: str, scheme: str = "binary",
     df["group"] = df["group"].astype(str)
     if df["sample_id"].duplicated().any():
         raise ValueError(f"duplicate sample ids in {task}/{scheme} manifest")
+    if dedup:
+        from cardia.data.dedup import merge_groups
+
+        merged = merge_groups(dict(zip(df["sample_id"], df["group"])), duplicate_pairs(data_dir, out_dir))
+        df["group"] = df["sample_id"].map(merged)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         df.to_csv(os.path.join(out_dir, f"{task}_{scheme}_manifest.csv"), index=False)

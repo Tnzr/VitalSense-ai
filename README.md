@@ -21,8 +21,35 @@ The project delivers three things:
 
 ## Results at a glance
 
-Best test **balanced accuracy** per stage (5 folds; gate = adopt only if
-balanced-accuracy *or* macro-F1 improves ≥ 1 point over the best prior stage):
+### Duplicate-aware results (current)
+
+HLS-CMDS reuses the same audio under different sample IDs (195 heart entries → 107
+distinct recordings, 195 lung → 94). `cardia.data.dedup` finds repeated clips by
+normalized cross-correlation (≥ 0.9) and merges them into one split group, so a
+recording never appears in both training and test. Mean test **balanced accuracy**
+over 5 grouped folds (± std across folds), seed 0:
+
+| task | scheme | stage 1 classical (best) | stage 2 CNN | stage 4 transformer | old stage 1 (leaky) |
+|---|---|---|---|---|---|
+| sound (heart/lung/mixed) | 3-class | **0.908** logistic | 0.892 ± 0.070 | — | 0.934 |
+| heart normal/abnormal | binary | **0.564** random forest | 0.538 ± 0.091 | — | 0.909 |
+| lung normal/abnormal | binary | **0.915** logistic | 0.860 ± 0.198 | — | 0.969 |
+| heart sound typing | 10-class | **0.639** random forest | — | 0.373 ± 0.158 | 0.845 |
+| lung sound typing | 6-class | **0.917** logistic | — | 0.395 ± 0.158 | 0.977 |
+
+Heart normal/abnormal is near chance once duplicates are grouped: only 12 distinct
+normal heart recordings exist, so it is not a usable result. These numbers come from a
+small, partly synthetic dataset and are not clinical performance. Stage 3 was not rerun.
+Reproduce with e.g. `cd ml && ../.venv/bin/python -m cardia.cli --task lung --class-scheme 6class
+--stage 1 --out-dir runs_dedup`; saved split files that no longer match the duplicate
+groups are regenerated automatically.
+
+### Earlier benchmark (leakage-prone, kept for reference)
+
+These figures were measured before duplicate grouping, so repeated recordings could
+sit in both training and test folds and the scores are inflated. Best test **balanced
+accuracy** per stage (5 folds; gate = adopt only if balanced-accuracy *or* macro-F1
+improves ≥ 1 point over the best prior stage):
 
 | task | scheme | stage 1 classical | stage 2 CNN | stage 3 temporal | stage 4 transformer | gate |
 |---|---|---|---|---|---|---|
@@ -32,9 +59,9 @@ balanced-accuracy *or* macro-F1 improves ≥ 1 point over the best prior stage):
 | heart sound typing | 10-class | **0.845** | 0.324 | 0.335 | 0.773 | adopt s1 |
 | lung sound typing | 6-class | **0.977** | 0.808 | 0.456 | 0.828 | adopt s1 |
 
-**Headline:** a cheap MFCC + classical baseline is the champion on every task
-under the gate rule — a strong production candidate — while the Transformer is
-the best deep tier and the most mobile-friendly (0.34 GFLOPs, 2 MB int8).
+**Headline:** a cheap MFCC + classical baseline was the champion on every task
+under the gate rule, and it still leads on every task after duplicate grouping
+(table above).
 
 ![Benchmark summary](docs/assets/report/benchmark.png)
 

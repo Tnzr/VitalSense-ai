@@ -19,7 +19,7 @@ import torch
 
 from cardia.config import Config, SCHEMES_BY_TASK, config_from_args
 from cardia.data.hls_cmds import build_task_manifest, class_names
-from cardia.data.splits import load_splits, make_splits
+from cardia.data.splits import load_splits, make_splits, splits_match
 from cardia.train import classical_train, stages
 from cardia.wandb_utils import log as wlog
 
@@ -49,7 +49,13 @@ def get_or_make_splits(cfg: Config, manifest: pd.DataFrame):
     # key includes the class scheme: lung binary vs 6-class stratify differently
     split_dir = os.path.join(cfg.out_dir, "splits", f"{cfg.task}_{cfg.class_scheme}_s{cfg.seed}")
     if os.path.isdir(split_dir):
-        return load_splits(split_dir, n_folds=cfg.n_folds)
+        try:
+            splits = load_splits(split_dir, n_folds=cfg.n_folds)
+        except FileNotFoundError:
+            splits = None
+        if splits and splits_match(manifest, splits):
+            return splits
+        print(f"[cardia] saved splits in {split_dir} no longer match the manifest groups; regenerating")
     return make_splits(manifest, n_folds=cfg.n_folds, seed=cfg.seed, out_dir=cfg.out_dir, split_dir=split_dir)
 
 

@@ -79,6 +79,16 @@ def make_splits(manifest: pd.DataFrame, n_folds: int = 5, seed: int = 0, out_dir
     return splits
 
 
+def splits_match(manifest: pd.DataFrame, splits: List[FoldSplit]) -> bool:
+    """True if saved splits still partition ``manifest`` without sharing a group."""
+    try:
+        for sp in splits:
+            _assert_disjoint(manifest.reset_index(drop=True), sp)
+    except (AssertionError, KeyError):
+        return False
+    return True
+
+
 def save_splits(splits: List[FoldSplit], split_dir: str) -> None:
     os.makedirs(split_dir, exist_ok=True)
     for sp in splits:

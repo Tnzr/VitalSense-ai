@@ -79,6 +79,9 @@ def infer_test_probs(
         if not m_fold:
             raise FileNotFoundError(f"cannot parse fold from checkpoint name: {ckpt}")
         fold = int(m_fold.group(1))
+        if os.path.getmtime(ckpt) < os.path.getmtime(os.path.join(split_dir, f"fold{fold}.json")):
+            raise RuntimeError(f"{ckpt} predates the current fold{fold} split (splits were regenerated); "
+                               "retrain before scoring, or its test set may include training clips")
         sp = next(s for s in splits if s.fold == fold)
         test_ids = sp.test
         m = manifest.set_index("sample_id").loc[test_ids].reset_index()
