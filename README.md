@@ -252,7 +252,7 @@ Balanced accuracy, 5-fold mean, seed 0:
 | sound (heart/lung/mixed) | 0.899 | 0.900 | 0.903 | 0.903 | 0.726 |
 | heart normal/abnormal | 0.490 | 0.490 | 0.530 | 0.487 | 0.531 |
 | lung normal/abnormal | 0.906 | 0.906 | 0.906 | 0.906 | 0.637 |
-| heart sound typing (10) | 0.621 | 0.607 | 0.601 | 0.601 | 0.317 |
+| heart sound typing (10) | 0.629 | 0.615 | 0.609 | 0.609 | 0.314 |
 | lung sound typing (6) | 0.940 | 0.940 | 0.940 | 0.939 | 0.445 |
 
 FedAvg stays within about 0.02 of central training, even under strong skew.
