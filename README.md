@@ -234,6 +234,38 @@ cd .. && python scripts/eval_separation_downstream.py   # does separating help c
 The web app picks up `ml/runs/sep/separator.pt` (or `ASCULTO_SEP_CKPT`). HLS-CMDS was recorded on a
 clinical manikin, so expect lower quality on real chests and phone microphones.
 
+## Federated learning simulation (research tier)
+
+`ml/cardia/federated/sim.py` checks whether sites could train a shared model
+without pooling recordings. Each duplicate-aware training fold is split into 4
+simulated sites with a Dirichlet(α) label skew (α=∞ is IID; α=0.3 means each
+site sees a very different case mix). Repeated recordings stay within one
+site. A logistic head on the stage 1 features is trained centrally, with FedAvg
+(5 local steps × 50 rounds), with FedProx (μ=0.1), and on each site alone. All
+are scored on the same held-out test folds. Sites share only weights and
+aggregate statistics (feature sums for scaling, class counts).
+
+Balanced accuracy, 5-fold mean, seed 0:
+
+| Task | Central | FedAvg α=∞ | FedAvg α=1 | FedAvg α=0.3 | One site alone, α=0.3 |
+|---|---:|---:|---:|---:|---:|
+| sound (heart/lung/mixed) | 0.899 | 0.900 | 0.903 | 0.906 | 0.770 |
+| heart normal/abnormal | 0.490 | 0.539 | 0.504 | 0.501 | 0.539 |
+| lung normal/abnormal | 0.906 | 0.902 | 0.915 | 0.906 | 0.781 |
+| heart sound typing (10) | 0.629 | 0.635 | 0.609 | 0.609 | 0.331 |
+| lung sound typing (6) | 0.940 | 0.940 | 0.940 | 0.922 | 0.479 |
+
+FedAvg stays within about 0.02 of central training, even under strong skew.
+A single site training alone loses 0.1–0.5. Heart normal/abnormal stays near
+chance under every method, because there are only 12 distinct normal
+recordings. This is a simulation on one public dataset, not evidence from
+real multi-site data.
+
+```bash
+cd ml && ../.venv/bin/python -m cardia.federated.sim --task lung --class-scheme 6class \
+  --sites 4 --alpha inf 1 0.3 --out-dir runs_dedup
+```
+
 ## Accounts and exam history (same-day and over-time reports)
 
 Sign in (`/register`, `/login`) and tick **Save to my exam history** on the Analyze form. Each saved exam stores the
