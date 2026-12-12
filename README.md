@@ -249,14 +249,14 @@ Balanced accuracy, 5-fold mean, seed 0:
 
 | Task | Central | FedAvg α=∞ | FedAvg α=1 | FedAvg α=0.3 | One site alone, α=0.3 |
 |---|---:|---:|---:|---:|---:|
-| sound (heart/lung/mixed) | 0.899 | 0.900 | 0.903 | 0.906 | 0.770 |
-| heart normal/abnormal | 0.490 | 0.539 | 0.504 | 0.501 | 0.539 |
-| lung normal/abnormal | 0.906 | 0.902 | 0.915 | 0.906 | 0.781 |
-| heart sound typing (10) | 0.629 | 0.635 | 0.609 | 0.609 | 0.331 |
-| lung sound typing (6) | 0.940 | 0.940 | 0.940 | 0.922 | 0.479 |
+| sound (heart/lung/mixed) | 0.899 | 0.900 | 0.903 | 0.903 | 0.726 |
+| heart normal/abnormal | 0.490 | 0.490 | 0.530 | 0.487 | 0.531 |
+| lung normal/abnormal | 0.906 | 0.906 | 0.906 | 0.906 | 0.637 |
+| heart sound typing (10) | 0.629 | 0.615 | 0.609 | 0.609 | 0.314 |
+| lung sound typing (6) | 0.940 | 0.940 | 0.940 | 0.939 | 0.445 |
 
 FedAvg stays within about 0.02 of central training, even under strong skew.
-A single site training alone loses 0.1–0.5. Heart normal/abnormal stays near
+A site training alone, with only its own data, scaling and class weights, loses 0.17–0.50. Heart normal/abnormal stays near
 chance under every method, because there are only 12 distinct normal
 recordings. This is a simulation on one public dataset, not evidence from
 real multi-site data.
